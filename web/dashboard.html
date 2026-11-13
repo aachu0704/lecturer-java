@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecturer Portal | Status Management</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Protected Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="brand">
+                <div class="brand-icon">🎓</div>
+                <div>
+                    <div class="brand-title">CampusPulse</div>
+                    <div class="brand-subtitle">Lecturer Availability System</div>
+                </div>
+            </a>
+            <div class="nav-actions">
+                <div style="text-align: right; margin-right: 0.5rem;">
+                    <div id="navLecturerName" style="font-weight: 700; font-size: 0.9rem; color: #1e293b;">Loading...</div>
+                    <div id="navLecturerDept" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Faculty</div>
+                </div>
+                <a href="index.html" class="btn btn-outline" target="_blank" title="Open student view in new tab">View Public Board &UpperRightArrow;</a>
+                <button id="logoutBtn" class="btn btn-danger">Log Out</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Portal Content -->
+    <main class="main-content">
+        <div id="portalAlert" class="alert" style="display: none;"></div>
+
+        <div class="portal-grid">
+            <!-- Left Panel: Status Update Form -->
+            <div class="panel">
+                <h2 class="panel-title">
+                    <span>⚡</span> Update Your Current Status
+                </h2>
+
+                <form id="statusUpdateForm">
+                    <div class="form-group">
+                        <label class="form-label">Availability Status</label>
+                        <div class="status-options">
+                            <label class="status-radio-label opt-available">
+                                <input type="radio" name="status" value="AVAILABLE">
+                                <span class="title" style="color: #15803d;">● AVAILABLE</span>
+                                <span class="desc">Free to meet students</span>
+                            </label>
+
+                            <label class="status-radio-label opt-busy">
+                                <input type="radio" name="status" value="BUSY">
+                                <span class="title" style="color: #b91c1c;">● BUSY</span>
+                                <span class="desc">Occupied / In meeting</span>
+                            </label>
+
+                            <label class="status-radio-label opt-absent">
+                                <input type="radio" name="status" value="ABSENT">
+                                <span class="title" style="color: #475569;">● ABSENT</span>
+                                <span class="desc">Not on campus today</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="roomNumber" class="form-label">Current Room Number / Office</label>
+                        <input type="text" id="roomNumber" class="form-input" placeholder="e.g. CS-201 or Main Lab 3" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="statusMessage" class="form-label">Status Note / Short Explanation (Optional)</label>
+                        <input type="text" id="statusMessage" class="form-input" placeholder="e.g. Available for doubts until 4:00 PM, In seminar hall, etc.">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem; font-size: 0.95rem;">
+                        Save &amp; Publish Status
+                    </button>
+                </form>
+            </div>
+
+            <!-- Right Panel: Profile & Live Card Preview -->
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <!-- Profile Summary -->
+                <div class="panel">
+                    <h3 class="panel-title">
+                        <span>👤</span> Profile Summary
+                    </h3>
+                    <div class="details-list" style="font-size: 0.85rem;">
+                        <div class="detail-item">
+                            <span class="detail-label">Name:</span>
+                            <span id="profileName" class="detail-val">--</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Email:</span>
+                            <span id="profileEmail" class="detail-val" style="word-break: break-all;">--</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Dept:</span>
+                            <span id="profileDept" class="detail-val">--</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Subject:</span>
+                            <span id="profileSubject" class="detail-val">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Preview of Public Card -->
+                <div class="panel">
+                    <h3 class="panel-title" style="margin-bottom: 0.85rem;">
+                        <span>👁️</span> Student View Preview
+                    </h3>
+                    <div id="previewCardContainer">
+                        <!-- Rendered by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System &bull; Core Java & MySQL</p>
+    </footer>
+
+    <script src="js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', initLecturerDashboard);
+    </script>
+</body>
+</html>

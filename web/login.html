@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecturer Login | CampusPulse Portal</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Simple Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="brand">
+                <div class="brand-icon">🎓</div>
+                <div>
+                    <div class="brand-title">CampusPulse</div>
+                    <div class="brand-subtitle">Lecturer Availability System</div>
+                </div>
+            </a>
+            <div class="nav-actions">
+                <a href="index.html" class="btn btn-outline">&larr; Public Dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h2>Lecturer Portal</h2>
+                <p>Sign in to update your campus availability and room status</p>
+            </div>
+
+            <!-- Error/Success Alert -->
+            <div id="loginAlert" class="alert" style="display: none;"></div>
+
+            <!-- Login Form -->
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="email" class="form-label">University Email</label>
+                    <input type="email" id="email" class="form-input" placeholder="e.g. alan.turing@university.edu" required autocomplete="email">
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+                </div>
+
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem;">
+                    Sign In
+                </button>
+            </form>
+
+            <!-- Demo Credentials Helper -->
+            <div class="demo-box">
+                <strong>Demo Lecturer Accounts:</strong><br>
+                &bull; <code>alan.turing@university.edu</code> (Pass: <code>admin123</code>)<br>
+                &bull; <code>ada.lovelace@university.edu</code> (Pass: <code>admin123</code>)<br>
+                &bull; <code>richard.feynman@university.edu</code> (Pass: <code>admin123</code>)
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System</p>
+    </footer>
+
+    <script src="js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', initLoginPage);
+    </script>
+</body>
+</html>

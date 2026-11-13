@@ -1,0 +1,22 @@
+# Compiled class files
+bin/
+*.class
+
+# Build artifacts
+target/
+*.war
+*.jar
+!lib/*.jar
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log

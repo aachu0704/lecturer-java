@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecturer Availability Dashboard | Campus Portal</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="brand">
+                <div class="brand-icon">🎓</div>
+                <div>
+                    <div class="brand-title">CampusPulse</div>
+                    <div class="brand-subtitle">Lecturer Availability System</div>
+                </div>
+            </a>
+            <div class="nav-actions">
+                <a href="login.html" class="btn btn-primary">
+                    <span>Lecturer Login</span> &rarr;
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-content">
+        <!-- Hero Banner with Live Statistics -->
+        <section class="hero-header">
+            <div class="hero-text">
+                <h1>Faculty & Lecturer Availability</h1>
+                <p>Check real-time faculty office presence, current status, and room locations.</p>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-pill">
+                    <span>Total Faculty:</span>
+                    <strong id="statTotal">0</strong>
+                </div>
+                <div class="stat-pill" style="border-color: rgba(74, 222, 128, 0.4);">
+                    <span style="color: #86efac;">● Available:</span>
+                    <strong id="statAvailable">0</strong>
+                </div>
+                <div class="stat-pill" style="border-color: rgba(248, 113, 113, 0.4);">
+                    <span style="color: #fca5a5;">● Busy:</span>
+                    <strong id="statBusy">0</strong>
+                </div>
+                <div class="stat-pill" style="border-color: rgba(203, 213, 225, 0.4);">
+                    <span style="color: #cbd5e1;">● Absent:</span>
+                    <strong id="statAbsent">0</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- Database Notice / Alert box -->
+        <div id="dashboardAlert" class="alert" style="display: none;"></div>
+
+        <!-- Filter & Search Controls -->
+        <section class="filter-card">
+            <div class="filter-group">
+                <!-- Search input -->
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search by lecturer name or subject..." aria-label="Search lecturers">
+                </div>
+
+                <!-- Department filter -->
+                <select id="deptFilter" class="select-filter" aria-label="Filter by department">
+                    <option value="ALL">All Departments</option>
+                </select>
+
+                <!-- Status filter -->
+                <select id="statusFilter" class="select-filter" aria-label="Filter by availability status">
+                    <option value="ALL">All Statuses</option>
+                    <option value="AVAILABLE">Available</option>
+                    <option value="BUSY">Busy</option>
+                    <option value="ABSENT">Absent</option>
+                </select>
+            </div>
+
+            <!-- Refresh Actions & Timer -->
+            <div class="refresh-container">
+                <div class="refresh-timer" title="Auto-refreshing every 15 seconds">
+                    <span class="timer-indicator"></span>
+                    <span>Refreshes in <strong id="countdownVal">15</strong>s</span>
+                </div>
+                <button id="refreshBtn" class="btn btn-outline" title="Refresh availability now">
+                    ↻ Refresh
+                </button>
+            </div>
+        </section>
+
+        <!-- Lecturer Availability Cards Grid -->
+        <section id="lecturerGrid" class="lecturer-grid">
+            <!-- Dynamic Lecturer Cards Injected Here via JavaScript -->
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System &bull; Core Java & MySQL</p>
+    </footer>
+
+    <script src="js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', initStudentDashboard);
+    </script>
+</body>
+</html>

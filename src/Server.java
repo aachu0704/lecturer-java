@@ -1,0 +1,143 @@
+import com.sun.net.httpserver.*;
+import javax.servlet.http.*;
+import java.io.*;
+import java.lang.reflect.Proxy;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.*;
+
+/**
+ * Embedded HTTP server to run the Lecturer Availability System without external Tomcat.
+ */
+public class Server {
+    private static final Map<String, Map<String, Object>> SESSIONS = new ConcurrentHashMap<>();
+    private static final AuthServlet authServlet = new AuthServlet();
+    private static final LecturerServlet lecturerServlet = new LecturerServlet();
+
+    public static void main(String[] args) throws Exception {
+        int port = System.getenv("PORT") != null ? Integer.parseInt(System.getenv("PORT")) : 8080;
+        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        server.setExecutor(Executors.newCachedThreadPool());
+
+        server.createContext("/", ex -> {
+            String p = ex.getRequestURI().getPath();
+            if (p.startsWith("/api/auth") || p.equals("/auth")) handle(ex, authServlet, "/api/auth");
+            else if (p.startsWith("/api/lecturers") || p.equals("/lecturers")) handle(ex, lecturerServlet, "/api/lecturers");
+            else serveStatic(ex, p);
+        });
+
+        System.out.println("Lecturer Availability System running at: http://localhost:" + port + "/");
+        server.start();
+    }
+
+    private static void handle(HttpExchange ex, HttpServlet servlet, String base) throws IOException {
+        String path = ex.getRequestURI().getPath();
+        String pathInfo = path.length() > base.length() ? path.substring(base.length()) : "";
+        Map<String, String> params = parseParams(ex);
+
+        String cookie = ex.getRequestHeaders().getFirst("Cookie");
+        String sid = extractCookie(cookie, "JSESSIONID");
+        boolean isNew = (sid == null || !SESSIONS.containsKey(sid));
+        if (isNew) {
+            sid = UUID.randomUUID().toString();
+            SESSIONS.put(sid, new ConcurrentHashMap<>());
+        }
+        final String sessionId = sid;
+        Map<String, Object> sData = SESSIONS.get(sessionId);
+
+        HttpSession session = (HttpSession) Proxy.newProxyInstance(
+            HttpSession.class.getClassLoader(), new Class<?>[]{HttpSession.class},
+            (pr, m, a) -> switch (m.getName()) {
+                case "getAttribute" -> sData.get(a[0]);
+                case "setAttribute" -> { sData.put((String) a[0], a[1]); yield null; }
+                case "removeAttribute" -> { sData.remove(a[0]); yield null; }
+                case "invalidate" -> { sData.clear(); yield null; }
+                case "getId" -> sessionId;
+                default -> null;
+            }
+        );
+
+        StringWriter out = new StringWriter();
+        int[] status = {200};
+        String[] ctype = {"application/json;charset=UTF-8"};
+
+        HttpServletRequest req = (HttpServletRequest) Proxy.newProxyInstance(
+            HttpServletRequest.class.getClassLoader(), new Class<?>[]{HttpServletRequest.class},
+            (pr, m, a) -> switch (m.getName()) {
+                case "getMethod" -> ex.getRequestMethod();
+                case "getParameter" -> params.get(a[0]);
+                case "getPathInfo" -> pathInfo;
+                case "getSession" -> session;
+                case "getRequestURI" -> path;
+                default -> null;
+            }
+        );
+
+        HttpServletResponse resp = (HttpServletResponse) Proxy.newProxyInstance(
+            HttpServletResponse.class.getClassLoader(), new Class<?>[]{HttpServletResponse.class},
+            (pr, m, a) -> {
+                if ("setStatus".equals(m.getName())) status[0] = (int) a[0];
+                if ("setContentType".equals(m.getName())) ctype[0] = (String) a[0];
+                if ("getWriter".equals(m.getName())) return new PrintWriter(out);
+                return null;
+            }
+        );
+
+        try {
+            servlet.service(req, resp);
+        } catch (Exception e) {
+            status[0] = 500;
+            out.write("{\"success\":false,\"message\":\"Server Error: " + e.getMessage() + "\"}");
+        }
+
+        byte[] b = out.toString().getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", ctype[0]);
+        if (isNew) ex.getResponseHeaders().set("Set-Cookie", "JSESSIONID=" + sessionId + "; Path=/; HttpOnly");
+        ex.sendResponseHeaders(status[0], b.length);
+        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+    }
+
+    private static void serveStatic(HttpExchange ex, String p) throws IOException {
+        if (p == null || p.equals("/") || p.isEmpty()) p = "/index.html";
+        File f = new File("web" + p).exists() ? new File("web" + p) : new File("lecturer-java/web" + p);
+        if (!f.exists() || f.isDirectory()) {
+            byte[] err = "<h1>404 Not Found</h1>".getBytes();
+            ex.sendResponseHeaders(404, err.length);
+            try (OutputStream os = ex.getResponseBody()) { os.write(err); }
+            return;
+        }
+        String mime = p.endsWith(".css") ? "text/css" : p.endsWith(".js") ? "application/javascript" : "text/html";
+        byte[] b = Files.readAllBytes(f.toPath());
+        ex.getResponseHeaders().set("Content-Type", mime + ";charset=UTF-8");
+        ex.sendResponseHeaders(200, b.length);
+        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+    }
+
+    private static Map<String, String> parseParams(HttpExchange ex) throws IOException {
+        Map<String, String> map = new HashMap<>();
+        if (ex.getRequestURI().getRawQuery() != null) parsePairs(ex.getRequestURI().getRawQuery(), map);
+        if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            parsePairs(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), map);
+        }
+        return map;
+    }
+
+    private static void parsePairs(String str, Map<String, String> map) {
+        for (String pair : str.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0) map.put(URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8),
+                                URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
+        }
+    }
+
+    private static String extractCookie(String h, String name) {
+        if (h == null) return null;
+        for (String c : h.split(";")) {
+            String[] p = c.trim().split("=");
+            if (p.length >= 2 && p[0].equalsIgnoreCase(name)) return p[1];
+        }
+        return null;
+    }
+}
