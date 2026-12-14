@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lecturer Availability Dashboard | Campus Portal</title>
+    <title>Lecturer Availability Dashboard | CampusPulse</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-    <!-- Navigation Bar -->
     <header class="navbar">
         <div class="nav-container">
             <a href="index.html" class="brand">
@@ -18,94 +17,198 @@
                     <div class="brand-subtitle">Lecturer Availability System</div>
                 </div>
             </a>
-            <div class="nav-actions">
-                <a href="login.html" class="btn btn-primary">
-                    <span>Lecturer Login</span> &rarr;
-                </a>
+            <div class="nav-actions" id="navActions">
+                <a href="login.html" class="btn btn-primary">Sign In / Register &rarr;</a>
             </div>
         </div>
     </header>
 
-    <!-- Main Container -->
     <main class="main-content">
-        <!-- Hero Banner with Live Statistics -->
-        <section class="hero-header">
-            <div class="hero-text">
-                <h1>Faculty & Lecturer Availability</h1>
-                <p>Check real-time faculty office presence, current status, and room locations.</p>
-            </div>
-            <div class="stats-bar">
-                <div class="stat-pill">
-                    <span>Total Faculty:</span>
-                    <strong id="statTotal">0</strong>
-                </div>
-                <div class="stat-pill" style="border-color: rgba(74, 222, 128, 0.4);">
-                    <span style="color: #86efac;">● Available:</span>
-                    <strong id="statAvailable">0</strong>
-                </div>
-                <div class="stat-pill" style="border-color: rgba(248, 113, 113, 0.4);">
-                    <span style="color: #fca5a5;">● Busy:</span>
-                    <strong id="statBusy">0</strong>
-                </div>
-                <div class="stat-pill" style="border-color: rgba(203, 213, 225, 0.4);">
-                    <span style="color: #cbd5e1;">● Absent:</span>
-                    <strong id="statAbsent">0</strong>
-                </div>
-            </div>
-        </section>
-
-        <!-- Database Notice / Alert box -->
         <div id="dashboardAlert" class="alert" style="display: none;"></div>
 
-        <!-- Filter & Search Controls -->
-        <section class="filter-card">
-            <div class="filter-group">
-                <!-- Search input -->
-                <div class="search-box">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="searchInput" class="search-input" placeholder="Search by lecturer name or subject..." aria-label="Search lecturers">
+        <!-- Student Navigation Tabs (visible when logged in as Student) -->
+        <div id="studentTabBar" class="tab-bar" style="display: none;">
+            <button class="tab-btn active" id="btnViewBoard" onclick="switchStudentTab('board')">🏫 Live Lecturer Board</button>
+            <button class="tab-btn" id="btnViewAppts" onclick="switchStudentTab('appointments')">📅 My Appointments</button>
+        </div>
+
+        <!-- VIEW 1: PUBLIC LECTURER AVAILABILITY BOARD -->
+        <div id="viewBoard">
+            <section class="hero-header">
+                <div class="hero-text">
+                    <h1>Faculty &amp; Lecturer Availability</h1>
+                    <p>Check real-time presence, weekly office hours, student ratings, and book appointments.</p>
                 </div>
-
-                <!-- Department filter -->
-                <select id="deptFilter" class="select-filter" aria-label="Filter by department">
-                    <option value="ALL">All Departments</option>
-                </select>
-
-                <!-- Status filter -->
-                <select id="statusFilter" class="select-filter" aria-label="Filter by availability status">
-                    <option value="ALL">All Statuses</option>
-                    <option value="AVAILABLE">Available</option>
-                    <option value="BUSY">Busy</option>
-                    <option value="ABSENT">Absent</option>
-                </select>
-            </div>
-
-            <!-- Refresh Actions & Timer -->
-            <div class="refresh-container">
-                <div class="refresh-timer" title="Auto-refreshing every 15 seconds">
-                    <span class="timer-indicator"></span>
-                    <span>Refreshes in <strong id="countdownVal">15</strong>s</span>
+                <div class="stats-bar">
+                    <div class="stat-pill"><span>Total:</span> <strong id="statTotal">0</strong></div>
+                    <div class="stat-pill" style="border-color: rgba(74, 222, 128, 0.4);">
+                        <span style="color: #86efac;">● Available:</span> <strong id="statAvailable">0</strong>
+                    </div>
+                    <div class="stat-pill" style="border-color: rgba(248, 113, 113, 0.4);">
+                        <span style="color: #fca5a5;">● Busy:</span> <strong id="statBusy">0</strong>
+                    </div>
+                    <div class="stat-pill" style="border-color: rgba(203, 213, 225, 0.4);">
+                        <span style="color: #cbd5e1;">● Absent:</span> <strong id="statAbsent">0</strong>
+                    </div>
                 </div>
-                <button id="refreshBtn" class="btn btn-outline" title="Refresh availability now">
-                    ↻ Refresh
-                </button>
-            </div>
-        </section>
+            </section>
 
-        <!-- Lecturer Availability Cards Grid -->
-        <section id="lecturerGrid" class="lecturer-grid">
-            <!-- Dynamic Lecturer Cards Injected Here via JavaScript -->
-        </section>
+            <section class="filter-card">
+                <div class="filter-group">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Search by lecturer name or subject...">
+                    </div>
+                    <select id="deptFilter" class="select-filter"><option value="ALL">All Departments</option></select>
+                    <select id="statusFilter" class="select-filter">
+                        <option value="ALL">All Statuses</option>
+                        <option value="AVAILABLE">Available</option>
+                        <option value="BUSY">Busy</option>
+                        <option value="ABSENT">Absent</option>
+                    </select>
+                </div>
+                <div class="refresh-container">
+                    <div class="refresh-timer" title="Auto-refreshing every 15 seconds">
+                        <span class="timer-indicator"></span>
+                        <span>Refreshes in <strong id="countdownVal">15</strong>s</span>
+                    </div>
+                    <button id="refreshBtn" class="btn btn-outline">↻ Refresh</button>
+                </div>
+            </section>
+
+            <section id="lecturerGrid" class="lecturer-grid">
+                <div class="loading-text" style="grid-column:1/-1;">Loading lecturers...</div>
+            </section>
+        </div>
+
+        <!-- VIEW 2: STUDENT APPOINTMENTS -->
+        <div id="viewAppointments" style="display: none;">
+            <div class="panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+                    <h2 class="panel-title" style="margin:0;border:0;padding:0;">📅 My Appointments</h2>
+                    <select id="studentApptFilter" class="select-filter" style="max-width:200px;">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="RESCHEDULED">Rescheduled</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                </div>
+                <div id="studentApptList"><div class="loading-text">Loading appointments...</div></div>
+            </div>
+        </div>
     </main>
 
-    <!-- Footer -->
+    <!-- MODAL: Lecturer Timetable, Booking & Reviews -->
+    <div id="lecturerModal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalLecName" style="font-size:1.25rem;">Lecturer</h2>
+                    <div id="modalLecMeta" style="font-size:0.85rem;color:var(--text-muted);"></div>
+                </div>
+                <button class="modal-close" onclick="closeModal('lecturerModal')">&times;</button>
+            </div>
+
+            <div class="tab-bar">
+                <button class="tab-btn active" id="modalTabBook" onclick="switchModalTab('book')">📅 Weekly Timetable &amp; Book</button>
+                <button class="tab-btn" id="modalTabReviews" onclick="switchModalTab('reviews')">⭐ Student Reviews</button>
+            </div>
+
+            <div id="modalBookSection">
+                <h4 style="margin-bottom:0.5rem;font-size:0.9rem;">Weekly Availability Schedule</h4>
+                <div id="modalTimetableList" class="timetable-grid" style="margin-bottom:1.25rem;"></div>
+
+                <div style="border-top:1px solid var(--border-color);padding-top:1rem;">
+                    <h4 style="margin-bottom:0.75rem;font-size:0.95rem;">Book an Appointment</h4>
+                    <div id="bookingAlert" class="alert" style="display:none;"></div>
+                    <div id="bookingAuthPrompt" class="demo-box" style="display:none;margin-top:0;">
+                        Please <a href="login.html" style="color:var(--primary);font-weight:700;">sign in as a Student</a> to book an appointment.
+                    </div>
+                    <form id="bookAppointmentForm">
+                        <input type="hidden" id="bookLecturerId">
+                        <input type="hidden" id="bookSlotId" value="0">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="bookDate">Appointment Date</label>
+                                <input type="date" id="bookDate" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="bookStart">Start Time</label>
+                                <input type="time" id="bookStart" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="bookEnd">End Time</label>
+                                <input type="time" id="bookEnd" class="form-input" required>
+                            </div>
+                        </div>
+                        <div id="dateBookedHint" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem;"></div>
+                        <div class="form-group">
+                            <label class="form-label" for="bookReason">Reason for Appointment</label>
+                            <input type="text" id="bookReason" class="form-input" placeholder="e.g. Discuss final year project proposal" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Request Appointment</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="modalReviewsSection" style="display:none;">
+                <div id="modalReviewsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Notifications -->
+    <div id="notifModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width:560px;">
+            <div class="modal-header">
+                <h2>🔔 Notifications</h2>
+                <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <button class="btn btn-outline btn-sm" onclick="markAllNotifsRead()">Mark All Read</button>
+                    <button class="modal-close" onclick="closeModal('notifModal')">&times;</button>
+                </div>
+            </div>
+            <div id="notifList"><div class="loading-text">Loading notifications...</div></div>
+        </div>
+    </div>
+
+    <!-- MODAL: Submit Feedback & Rating -->
+    <div id="feedbackModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width:460px;">
+            <div class="modal-header">
+                <h2>⭐ Rate &amp; Review Session</h2>
+                <button class="modal-close" onclick="closeModal('feedbackModal')">&times;</button>
+            </div>
+            <div id="feedbackAlert" class="alert" style="display:none;"></div>
+            <form id="feedbackForm">
+                <input type="hidden" id="fbApptId">
+                <input type="hidden" id="fbRating" value="5">
+                <div class="form-group">
+                    <label class="form-label">Your Rating</label>
+                    <div class="star-picker" id="starPicker">
+                        <span data-v="1" class="active">★</span>
+                        <span data-v="2" class="active">★</span>
+                        <span data-v="3" class="active">★</span>
+                        <span data-v="4" class="active">★</span>
+                        <span data-v="5" class="active">★</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fbComment">Comment</label>
+                    <textarea id="fbComment" class="form-input" rows="3" placeholder="Share how helpful the consultation was..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit Feedback</button>
+            </form>
+        </div>
+    </div>
+
     <footer class="footer">
-        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System &bull; Core Java & MySQL</p>
+        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System &bull; Core Java &amp; MySQL</p>
     </footer>
 
     <script src="js/script.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', initStudentDashboard);
-    </script>
+    <script>document.addEventListener('DOMContentLoaded', initStudentDashboard);</script>
 </body>
 </html>

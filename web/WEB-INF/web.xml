@@ -31,6 +31,19 @@
         <url-pattern>/lecturers</url-pattern>
     </servlet-mapping>
 
+    <servlet>
+        <servlet-name>PortalServlet</servlet-name>
+        <servlet-class>PortalServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>PortalServlet</servlet-name>
+        <url-pattern>/api/timetable/*</url-pattern>
+        <url-pattern>/api/appointments/*</url-pattern>
+        <url-pattern>/api/notifications/*</url-pattern>
+        <url-pattern>/api/feedback/*</url-pattern>
+        <url-pattern>/api/admin/*</url-pattern>
+    </servlet-mapping>
+
     <session-config>
         <session-timeout>60</session-timeout>
     </session-config>

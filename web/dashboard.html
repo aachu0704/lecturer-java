@@ -3,43 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lecturer Portal | Status Management</title>
+    <title>Lecturer Portal | CampusPulse</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-    <!-- Protected Navbar -->
     <header class="navbar">
         <div class="nav-container">
             <a href="index.html" class="brand">
                 <div class="brand-icon">🎓</div>
                 <div>
                     <div class="brand-title">CampusPulse</div>
-                    <div class="brand-subtitle">Lecturer Availability System</div>
+                    <div class="brand-subtitle">Lecturer Portal</div>
                 </div>
             </a>
             <div class="nav-actions">
-                <div style="text-align: right; margin-right: 0.5rem;">
+                <div style="text-align: right; margin-right: 0.35rem;">
                     <div id="navLecturerName" style="font-weight: 700; font-size: 0.9rem; color: #1e293b;">Loading...</div>
                     <div id="navLecturerDept" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Faculty</div>
                 </div>
-                <a href="index.html" class="btn btn-outline" target="_blank" title="Open student view in new tab">View Public Board &UpperRightArrow;</a>
+                <button class="btn btn-outline notif-btn" onclick="openNotifModal()" title="Notifications">
+                    🔔 <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
+                </button>
+                <a href="index.html" class="btn btn-outline" target="_blank">Public Board &UpperRightArrow;</a>
                 <button id="logoutBtn" class="btn btn-danger">Log Out</button>
             </div>
         </div>
     </header>
 
-    <!-- Main Portal Content -->
     <main class="main-content">
         <div id="portalAlert" class="alert" style="display: none;"></div>
 
-        <div class="portal-grid">
-            <!-- Left Panel: Status Update Form -->
-            <div class="panel">
-                <h2 class="panel-title">
-                    <span>⚡</span> Update Your Current Status
-                </h2>
+        <div class="tab-bar">
+            <button class="tab-btn active" id="lecTabStatus" onclick="switchLecturerTab('status')">⚡ Live Status</button>
+            <button class="tab-btn" id="lecTabTimetable" onclick="switchLecturerTab('timetable')">📅 Weekly Timetable</button>
+            <button class="tab-btn" id="lecTabAppointments" onclick="switchLecturerTab('appointments')">📋 Appointments</button>
+            <button class="tab-btn" id="lecTabFeedback" onclick="switchLecturerTab('feedback')">⭐ Student Feedback</button>
+        </div>
 
+        <!-- TAB 1: LIVE STATUS & PROFILE (Existing Functionality) -->
+        <div id="lecPanelStatus" class="portal-grid">
+            <div class="panel">
+                <h2 class="panel-title"><span>⚡</span> Update Your Current Status</h2>
                 <form id="statusUpdateForm">
                     <div class="form-group">
                         <label class="form-label">Availability Status</label>
@@ -49,13 +54,11 @@
                                 <span class="title" style="color: #15803d;">● AVAILABLE</span>
                                 <span class="desc">Free to meet students</span>
                             </label>
-
                             <label class="status-radio-label opt-busy">
                                 <input type="radio" name="status" value="BUSY">
                                 <span class="title" style="color: #b91c1c;">● BUSY</span>
                                 <span class="desc">Occupied / In meeting</span>
                             </label>
-
                             <label class="status-radio-label opt-absent">
                                 <input type="radio" name="status" value="ABSENT">
                                 <span class="title" style="color: #475569;">● ABSENT</span>
@@ -63,71 +66,176 @@
                             </label>
                         </div>
                     </div>
-
                     <div class="form-group">
                         <label for="roomNumber" class="form-label">Current Room Number / Office</label>
-                        <input type="text" id="roomNumber" class="form-input" placeholder="e.g. CS-201 or Main Lab 3" required>
+                        <input type="text" id="roomNumber" class="form-input" placeholder="e.g. CS-201" required>
                     </div>
-
                     <div class="form-group">
                         <label for="statusMessage" class="form-label">Status Note / Short Explanation (Optional)</label>
-                        <input type="text" id="statusMessage" class="form-input" placeholder="e.g. Available for doubts until 4:00 PM, In seminar hall, etc.">
+                        <input type="text" id="statusMessage" class="form-input" placeholder="e.g. Available for doubts until 4:00 PM">
                     </div>
-
-                    <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem; font-size: 0.95rem;">
-                        Save &amp; Publish Status
-                    </button>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">Save &amp; Publish Status</button>
                 </form>
             </div>
 
-            <!-- Right Panel: Profile & Live Card Preview -->
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-                <!-- Profile Summary -->
                 <div class="panel">
-                    <h3 class="panel-title">
-                        <span>👤</span> Profile Summary
-                    </h3>
+                    <h3 class="panel-title"><span>👤</span> Profile Summary</h3>
                     <div class="details-list" style="font-size: 0.85rem;">
-                        <div class="detail-item">
-                            <span class="detail-label">Name:</span>
-                            <span id="profileName" class="detail-val">--</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Email:</span>
-                            <span id="profileEmail" class="detail-val" style="word-break: break-all;">--</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Dept:</span>
-                            <span id="profileDept" class="detail-val">--</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Subject:</span>
-                            <span id="profileSubject" class="detail-val">--</span>
-                        </div>
+                        <div class="detail-item"><span class="detail-label">Name:</span><span id="profileName" class="detail-val">--</span></div>
+                        <div class="detail-item"><span class="detail-label">Email:</span><span id="profileEmail" class="detail-val" style="word-break: break-all;">--</span></div>
+                        <div class="detail-item"><span class="detail-label">Dept:</span><span id="profileDept" class="detail-val">--</span></div>
+                        <div class="detail-item"><span class="detail-label">Subject:</span><span id="profileSubject" class="detail-val">--</span></div>
                     </div>
                 </div>
-
-                <!-- Live Preview of Public Card -->
                 <div class="panel">
-                    <h3 class="panel-title" style="margin-bottom: 0.85rem;">
-                        <span>👁️</span> Student View Preview
-                    </h3>
-                    <div id="previewCardContainer">
-                        <!-- Rendered by JavaScript -->
-                    </div>
+                    <h3 class="panel-title" style="margin-bottom: 0.85rem;"><span>👁️</span> Student View Preview</h3>
+                    <div id="previewCardContainer"></div>
                 </div>
             </div>
         </div>
+
+        <!-- TAB 2: WEEKLY TIMETABLE MANAGER -->
+        <div id="lecPanelTimetable" style="display: none;">
+            <div class="portal-grid">
+                <div class="panel">
+                    <h2 class="panel-title" id="slotFormTitle">➕ Add Weekly Timetable Slot</h2>
+                    <form id="slotForm">
+                        <input type="hidden" id="slotId" value="0">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="slotDay">Day of Week</label>
+                                <select id="slotDay" class="form-input">
+                                    <option value="MONDAY">Monday</option>
+                                    <option value="TUESDAY">Tuesday</option>
+                                    <option value="WEDNESDAY">Wednesday</option>
+                                    <option value="THURSDAY">Thursday</option>
+                                    <option value="FRIDAY">Friday</option>
+                                    <option value="SATURDAY">Saturday</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="slotStatus">Slot Type</label>
+                                <select id="slotStatus" class="form-input">
+                                    <option value="AVAILABLE">AVAILABLE (Bookable)</option>
+                                    <option value="OCCUPIED">OCCUPIED (Class / Meeting)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="slotStart">Start Time</label>
+                                <input type="time" id="slotStart" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="slotEnd">End Time</label>
+                                <input type="time" id="slotEnd" class="form-input" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="slotTitle">Title / Activity</label>
+                                <input type="text" id="slotTitle" class="form-input" placeholder="e.g. Office Hours or CS301 Lecture">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="slotRoom">Room</label>
+                                <input type="text" id="slotRoom" class="form-input" placeholder="e.g. CS-201">
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:0.5rem;">
+                            <button type="submit" class="btn btn-primary">Save Slot</button>
+                            <button type="button" class="btn btn-outline" id="slotCancelEdit" style="display:none;" onclick="resetSlotForm()">Cancel Edit</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel" style="grid-column: 1 / -1;">
+                    <h3 class="panel-title">📅 Your Weekly Schedule</h3>
+                    <div id="lecTimetableGrid" class="timetable-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: APPOINTMENT REQUESTS -->
+        <div id="lecPanelAppointments" class="panel" style="display: none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+                <h2 class="panel-title" style="margin:0;border:0;padding:0;">📋 Student Appointment Requests</h2>
+                <select id="lecApptFilter" class="select-filter" style="max-width:200px;">
+                    <option value="ALL">All Statuses</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="ACCEPTED">Accepted</option>
+                    <option value="RESCHEDULED">Rescheduled</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="REJECTED">Rejected</option>
+                    <option value="CANCELLED">Cancelled</option>
+                </select>
+            </div>
+            <div id="lecApptList"><div class="loading-text">Loading appointments...</div></div>
+        </div>
+
+        <!-- TAB 4: FEEDBACK & RATINGS -->
+        <div id="lecPanelFeedback" class="panel" style="display: none;">
+            <h2 class="panel-title">⭐ Student Feedback &amp; Ratings</h2>
+            <div id="lecFeedbackSummary" style="margin-bottom:1rem;font-weight:700;"></div>
+            <div id="lecFeedbackList"></div>
+        </div>
     </main>
 
-    <!-- Footer -->
+    <!-- MODAL: Reschedule / Respond to Appointment -->
+    <div id="apptActionModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width:460px;">
+            <div class="modal-header">
+                <h2 id="apptActionTitle">Update Appointment</h2>
+                <button class="modal-close" onclick="closeModal('apptActionModal')">&times;</button>
+            </div>
+            <div id="apptActionAlert" class="alert" style="display:none;"></div>
+            <form id="apptActionForm">
+                <input type="hidden" id="actApptId">
+                <input type="hidden" id="actApptType">
+                <div id="rescheduleFields" style="display:none;">
+                    <div class="form-group">
+                        <label class="form-label" for="actDate">New Date</label>
+                        <input type="date" id="actDate" class="form-input">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="actStart">New Start Time</label>
+                            <input type="time" id="actStart" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="actEnd">New End Time</label>
+                            <input type="time" id="actEnd" class="form-input">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="actNote">Note to Student (Optional)</label>
+                    <input type="text" id="actNote" class="form-input" placeholder="e.g. Please bring your lab report">
+                </div>
+                <button type="submit" class="btn btn-primary">Confirm Action</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Notifications -->
+    <div id="notifModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width:560px;">
+            <div class="modal-header">
+                <h2>🔔 Notifications</h2>
+                <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <button class="btn btn-outline btn-sm" onclick="markAllNotifsRead()">Mark All Read</button>
+                    <button class="modal-close" onclick="closeModal('notifModal')">&times;</button>
+                </div>
+            </div>
+            <div id="notifList"></div>
+        </div>
+    </div>
+
     <footer class="footer">
-        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System &bull; Core Java & MySQL</p>
+        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System &bull; Core Java &amp; MySQL</p>
     </footer>
 
     <script src="js/script.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', initLecturerDashboard);
-    </script>
+    <script>document.addEventListener('DOMContentLoaded', initLecturerDashboard);</script>
 </body>
 </html>

@@ -9,12 +9,13 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * Embedded HTTP server to run the Lecturer Availability System without external Tomcat.
+ * Embedded HTTP server routing Servlet APIs and static web assets.
  */
 public class Server {
     private static final Map<String, Map<String, Object>> SESSIONS = new ConcurrentHashMap<>();
     private static final AuthServlet authServlet = new AuthServlet();
     private static final LecturerServlet lecturerServlet = new LecturerServlet();
+    private static final PortalServlet portalServlet = new PortalServlet();
 
     public static void main(String[] args) throws Exception {
         int port = System.getenv("PORT") != null ? Integer.parseInt(System.getenv("PORT")) : 8080;
@@ -25,7 +26,10 @@ public class Server {
             String p = ex.getRequestURI().getPath();
             if (p.startsWith("/api/auth") || p.equals("/auth")) handle(ex, authServlet, "/api/auth");
             else if (p.startsWith("/api/lecturers") || p.equals("/lecturers")) handle(ex, lecturerServlet, "/api/lecturers");
-            else serveStatic(ex, p);
+            else if (p.startsWith("/api/timetable") || p.startsWith("/api/appointments") ||
+                     p.startsWith("/api/notifications") || p.startsWith("/api/feedback") || p.startsWith("/api/admin")) {
+                handle(ex, portalServlet, p);
+            } else serveStatic(ex, p);
         });
 
         System.out.println("Lecturer Availability System running at: http://localhost:" + port + "/");
@@ -37,31 +41,9 @@ public class Server {
         String pathInfo = path.length() > base.length() ? path.substring(base.length()) : "";
         Map<String, String> params = parseParams(ex);
 
-        String cookie = ex.getRequestHeaders().getFirst("Cookie");
-        String sid = extractCookie(cookie, "JSESSIONID");
-        boolean isNew = (sid == null || !SESSIONS.containsKey(sid));
-        if (isNew) {
-            sid = UUID.randomUUID().toString();
-            SESSIONS.put(sid, new ConcurrentHashMap<>());
-        }
-        final String sessionId = sid;
-        Map<String, Object> sData = SESSIONS.get(sessionId);
-
-        HttpSession session = (HttpSession) Proxy.newProxyInstance(
-            HttpSession.class.getClassLoader(), new Class<?>[]{HttpSession.class},
-            (pr, m, a) -> switch (m.getName()) {
-                case "getAttribute" -> sData.get(a[0]);
-                case "setAttribute" -> { sData.put((String) a[0], a[1]); yield null; }
-                case "removeAttribute" -> { sData.remove(a[0]); yield null; }
-                case "invalidate" -> { sData.clear(); yield null; }
-                case "getId" -> sessionId;
-                default -> null;
-            }
-        );
-
-        StringWriter out = new StringWriter();
-        int[] status = {200};
-        String[] ctype = {"application/json;charset=UTF-8"};
+        String sid = extractCookie(ex.getRequestHeaders().getFirst("Cookie"), "JSESSIONID");
+        final String[] activeSid = { (sid != null && SESSIONS.containsKey(sid)) ? sid : null };
+        final boolean[] created = { false };
 
         HttpServletRequest req = (HttpServletRequest) Proxy.newProxyInstance(
             HttpServletRequest.class.getClassLoader(), new Class<?>[]{HttpServletRequest.class},
@@ -69,11 +51,24 @@ public class Server {
                 case "getMethod" -> ex.getRequestMethod();
                 case "getParameter" -> params.get(a[0]);
                 case "getPathInfo" -> pathInfo;
-                case "getSession" -> session;
                 case "getRequestURI" -> path;
+                case "getSession" -> {
+                    boolean create = a == null || a.length == 0 || Boolean.TRUE.equals(a[0]);
+                    if (activeSid[0] == null || !SESSIONS.containsKey(activeSid[0])) {
+                        if (!create) yield null;
+                        activeSid[0] = UUID.randomUUID().toString();
+                        SESSIONS.put(activeSid[0], new ConcurrentHashMap<>());
+                        created[0] = true;
+                    }
+                    yield sessionProxy(activeSid[0]);
+                }
                 default -> null;
             }
         );
+
+        StringWriter out = new StringWriter();
+        int[] status = {200};
+        String[] ctype = {"application/json;charset=UTF-8"};
 
         HttpServletResponse resp = (HttpServletResponse) Proxy.newProxyInstance(
             HttpServletResponse.class.getClassLoader(), new Class<?>[]{HttpServletResponse.class},
@@ -85,22 +80,34 @@ public class Server {
             }
         );
 
-        try {
-            servlet.service(req, resp);
-        } catch (Exception e) {
-            status[0] = 500;
-            out.write("{\"success\":false,\"message\":\"Server Error: " + e.getMessage() + "\"}");
-        }
+        try { servlet.service(req, resp); }
+        catch (Exception e) { status[0] = 500; out.write("{\"success\":false,\"message\":\"Server Error: " + e.getMessage() + "\"}"); }
 
         byte[] b = out.toString().getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", ctype[0]);
-        if (isNew) ex.getResponseHeaders().set("Set-Cookie", "JSESSIONID=" + sessionId + "; Path=/; HttpOnly");
+        if (created[0]) ex.getResponseHeaders().set("Set-Cookie", "JSESSIONID=" + activeSid[0] + "; Path=/; HttpOnly");
         ex.sendResponseHeaders(status[0], b.length);
         try (OutputStream os = ex.getResponseBody()) { os.write(b); }
     }
 
+    private static HttpSession sessionProxy(String sid) {
+        Map<String, Object> sData = SESSIONS.get(sid);
+        return (HttpSession) Proxy.newProxyInstance(
+            HttpSession.class.getClassLoader(), new Class<?>[]{HttpSession.class},
+            (pr, m, a) -> switch (m.getName()) {
+                case "getAttribute" -> sData.get(a[0]);
+                case "setAttribute" -> { sData.put((String) a[0], a[1]); yield null; }
+                case "removeAttribute" -> { sData.remove(a[0]); yield null; }
+                case "invalidate" -> { SESSIONS.remove(sid); sData.clear(); yield null; }
+                case "getId" -> sid;
+                default -> null;
+            }
+        );
+    }
+
     private static void serveStatic(HttpExchange ex, String p) throws IOException {
         if (p == null || p.equals("/") || p.isEmpty()) p = "/index.html";
+        if (p.contains("..")) { ex.sendResponseHeaders(403, -1); return; }
         File f = new File("web" + p).exists() ? new File("web" + p) : new File("lecturer-java/web" + p);
         if (!f.exists() || f.isDirectory()) {
             byte[] err = "<h1>404 Not Found</h1>".getBytes();

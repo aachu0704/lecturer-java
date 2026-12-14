@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | CampusPulse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="brand">
+                <div class="brand-icon">🎓</div>
+                <div>
+                    <div class="brand-title">CampusPulse</div>
+                    <div class="brand-subtitle">Administration Console</div>
+                </div>
+            </a>
+            <div class="nav-actions">
+                <span id="adminNavName" style="font-weight:700;font-size:0.88rem;">Admin</span>
+                <a href="index.html" class="btn btn-outline">Public Board</a>
+                <button id="adminLogoutBtn" class="btn btn-danger">Log Out</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div id="adminAlert" class="alert" style="display:none;"></div>
+
+        <!-- Admin Statistics -->
+        <section class="admin-stats-grid" id="adminStatsGrid">
+            <div class="stat-card"><div class="stat-card-label">Total Lecturers</div><div class="stat-card-value" id="admTotalLec">0</div><div class="stat-card-sub" id="admLecBreakdown">-</div></div>
+            <div class="stat-card"><div class="stat-card-label">Total Students</div><div class="stat-card-value" id="admTotalStu">0</div><div class="stat-card-sub">Registered student accounts</div></div>
+            <div class="stat-card"><div class="stat-card-label">Total Appointments</div><div class="stat-card-value" id="admTotalAppt">0</div><div class="stat-card-sub" id="admApptBreakdown">-</div></div>
+            <div class="stat-card"><div class="stat-card-label">Campus Rating</div><div class="stat-card-value" id="admAvgRating">0.0 ★</div><div class="stat-card-sub" id="admFeedbackCount">0 reviews</div></div>
+        </section>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" id="admTabLecturers" onclick="switchAdminTab('lecturers')">👨‍🏫 Manage Lecturers</button>
+            <button class="tab-btn" id="admTabUsers" onclick="switchAdminTab('users')">👥 Manage Users</button>
+            <button class="tab-btn" id="admTabAppts" onclick="switchAdminTab('appointments')">📅 All Appointments</button>
+        </div>
+
+        <!-- TAB 1: MANAGE LECTURERS -->
+        <section id="admPanelLecturers" class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+                <h2 class="panel-title" style="margin:0;border:0;padding:0;">Lecturer Accounts</h2>
+                <button class="btn btn-primary" onclick="openAdminLecturerModal()">+ Add Lecturer</button>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Name</th><th>Email</th><th>Department</th><th>Subject</th><th>Room</th><th>Status</th><th>Rating</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="admLecturersBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: MANAGE USERS -->
+        <section id="admPanelUsers" class="panel" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+                <h2 class="panel-title" style="margin:0;border:0;padding:0;">All System Users</h2>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <select id="admUserRoleFilter" class="select-filter" style="min-width:130px;">
+                        <option value="ALL">All Roles</option>
+                        <option value="ADMIN">Admin</option>
+                        <option value="LECTURER">Lecturer</option>
+                        <option value="STUDENT">Student</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="openUserModal()">+ Add User</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Active</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="admUsersBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 3: ALL APPOINTMENTS -->
+        <section id="admPanelAppts" class="panel" style="display:none;">
+            <h2 class="panel-title">Campus Appointments Overview</h2>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Date &amp; Time</th><th>Student</th><th>Lecturer</th><th>Reason</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="admApptsBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: Add / Edit Lecturer -->
+    <div id="admLecModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width:520px;">
+            <div class="modal-header">
+                <h2 id="admLecModalTitle">Add Lecturer</h2>
+                <button class="modal-close" onclick="closeModal('admLecModal')">&times;</button>
+            </div>
+            <div id="admLecFormAlert" class="alert" style="display:none;"></div>
+            <form id="admLecForm">
+                <input type="hidden" id="admLecId" value="0">
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="admLecName" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label">Email</label><input type="email" id="admLecEmail" class="form-input" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Department</label><input type="text" id="admLecDept" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label">Subject</label><input type="text" id="admLecSubject" class="form-input" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Room Number</label><input type="text" id="admLecRoom" class="form-input" required></div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select id="admLecStatus" class="form-input">
+                            <option value="AVAILABLE">AVAILABLE</option>
+                            <option value="BUSY">BUSY</option>
+                            <option value="ABSENT">ABSENT</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password <small style="color:var(--text-muted);">(leave blank on edit to keep existing)</small></label>
+                    <input type="password" id="admLecPass" class="form-input" placeholder="Min 6 characters">
+                </div>
+                <button type="submit" class="btn btn-primary">Save Lecturer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Add / Edit User -->
+    <div id="admUserModal" class="modal-backdrop">
+        <div class="modal-card" style="max-width:500px;">
+            <div class="modal-header">
+                <h2 id="admUserModalTitle">Add User</h2>
+                <button class="modal-close" onclick="closeModal('admUserModal')">&times;</button>
+            </div>
+            <div id="admUserFormAlert" class="alert" style="display:none;"></div>
+            <form id="admUserForm">
+                <input type="hidden" id="admUserId" value="0">
+                <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="admUserName" class="form-input" required></div>
+                <div class="form-group"><label class="form-label">Email</label><input type="email" id="admUserEmail" class="form-input" required></div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Role</label>
+                        <select id="admUserRole" class="form-input">
+                            <option value="STUDENT">STUDENT</option>
+                            <option value="LECTURER">LECTURER</option>
+                            <option value="ADMIN">ADMIN</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label class="form-label">Department</label><input type="text" id="admUserDept" class="form-input"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Account Status</label>
+                        <select id="admUserActive" class="form-input">
+                            <option value="1">Active</option>
+                            <option value="0">Disabled</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="admUserPass" class="form-input" placeholder="Min 6 chars (optional on edit)">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save User</button>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 CampusPulse &bull; Lecturer Availability Management System</p>
+    </footer>
+
+    <script src="js/script.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', initAdminDashboard);</script>
+</body>
+</html>

@@ -7,27 +7,32 @@ import java.sql.SQLException;
 import java.util.*;
 
 /**
- * Authentication servlet for lecturer login, logout, and session verification.
+ * Role-based authentication servlet (Admin, Lecturer, Student) + Student signup.
  */
 @WebServlet(urlPatterns = {"/api/auth/*", "/auth"})
 public class AuthServlet extends HttpServlet {
-    private final LecturerDAO dao = new LecturerDAO();
+    private final PortalDAO portalDAO = new PortalDAO();
+    private final LecturerDAO lecturerDAO = new LecturerDAO();
     private final Gson gson = new Gson();
 
     @Override
     public void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
         Map<String, Object> out = new HashMap<>();
-        HttpSession session = req.getSession(false);
-        if (session != null && session.getAttribute("lecturerId") != null) {
+        HttpSession s = req.getSession(false);
+        if (s != null && s.getAttribute("userId") != null) {
             try {
-                Lecturer l = dao.getById((Integer) session.getAttribute("lecturerId"));
-                if (l != null) {
-                    l.setPassword(null);
+                Map<String, Object> u = DBConnection.queryOne(
+                    "SELECT id, name, email, role, department, is_active FROM users WHERE id = ?", s.getAttribute("userId"));
+                if (u != null && PortalDAO.asBool(u.get("isActive"))) {
                     out.put("authenticated", true);
-                    out.put("lecturer", l);
+                    out.put("role", u.get("role"));
+                    out.put("user", u);
+                    if ("LECTURER".equals(u.get("role"))) {
+                        out.put("lecturer", lecturerDAO.getByUserId(PortalDAO.asInt(u.get("id"))));
+                    }
                 } else {
-                    session.invalidate();
+                    s.invalidate();
                     out.put("authenticated", false);
                 }
             } catch (SQLException e) {
@@ -49,17 +54,17 @@ public class AuthServlet extends HttpServlet {
         Map<String, Object> out = new HashMap<>();
 
         if ("/logout".equalsIgnoreCase(path) || "logout".equalsIgnoreCase(action)) {
-            HttpSession session = req.getSession(false);
-            if (session != null) session.invalidate();
+            HttpSession s = req.getSession(false);
+            if (s != null) s.invalidate();
             out.put("success", true);
-            out.put("message", "Logged out successfully");
+            out.put("message", "Logged out successfully.");
             resp.getWriter().write(gson.toJson(out));
             return;
         }
 
         String email = req.getParameter("email");
         String password = req.getParameter("password");
-        if (email == null || email.trim().isEmpty() || password == null || password.trim().isEmpty()) {
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
             resp.setStatus(400);
             out.put("success", false);
             out.put("message", "Email and password are required.");
@@ -68,20 +73,35 @@ public class AuthServlet extends HttpServlet {
         }
 
         try {
-            Lecturer l = dao.getByEmail(email.trim());
-            String hashedInput = LecturerDAO.hashPassword(password);
-            if (l != null && l.getPassword() != null && l.getPassword().equalsIgnoreCase(hashedInput)) {
-                HttpSession session = req.getSession(true);
-                session.setAttribute("lecturerId", l.getId());
-                session.setAttribute("lecturerName", l.getName());
-                l.setPassword(null);
+            if ("register".equalsIgnoreCase(action) || "/register".equalsIgnoreCase(path)) {
+                String err = portalDAO.registerStudent(req.getParameter("name"), email, password, req.getParameter("department"));
+                if (err != null) {
+                    resp.setStatus(400);
+                    out.put("success", false);
+                    out.put("message", err);
+                    resp.getWriter().write(gson.toJson(out));
+                    return;
+                }
+            }
+
+            Map<String, Object> u = portalDAO.authenticate(email, password);
+            if (u != null) {
+                HttpSession s = req.getSession(true);
+                s.setAttribute("userId", PortalDAO.asInt(u.get("id")));
+                s.setAttribute("role", u.get("role"));
+                s.setAttribute("userName", u.get("name"));
+                if ("LECTURER".equals(u.get("role")) && u.get("lecturer") instanceof Map<?, ?> lec) {
+                    s.setAttribute("lecturerId", PortalDAO.asInt(lec.get("id")));
+                }
                 out.put("success", true);
-                out.put("message", "Login successful");
-                out.put("lecturer", l);
+                out.put("message", "Authentication successful.");
+                out.put("role", u.get("role"));
+                out.put("user", u);
+                if (u.containsKey("lecturer")) out.put("lecturer", u.get("lecturer"));
             } else {
                 resp.setStatus(401);
                 out.put("success", false);
-                out.put("message", "Invalid email or password.");
+                out.put("message", "Invalid email, password, or inactive account.");
             }
         } catch (SQLException e) {
             resp.setStatus(500);
