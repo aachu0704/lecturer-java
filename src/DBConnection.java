@@ -1,36 +1,91 @@
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.sql.*;
 import java.util.*;
 
 /**
- * Manages MySQL JDBC connections, prepared statement helpers, and password hashing.
+ * Manages MySQL JDBC connections via environment variables, safe DB initialization,
+ * prepared statement helpers, and password hashing.
  */
 public class DBConnection {
-    private static final String DEFAULT_URL =
-        "jdbc:mysql://127.0.0.1:3306/lecturer_availability?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String DEFAULT_USER = "root";
-    private static final String DEFAULT_PASSWORD = "";
-
     static {
         try { Class.forName("com.mysql.cj.jdbc.Driver"); }
         catch (ClassNotFoundException e) { System.err.println("MySQL Driver not found: " + e.getMessage()); }
     }
 
+    private static String env(String key) {
+        String v = System.getenv(key);
+        return (v != null && !v.isBlank()) ? v.trim() : null;
+    }
+
     public static Connection getConnection() throws SQLException {
-        String url = System.getenv("DB_URL") != null ? System.getenv("DB_URL") : DEFAULT_URL;
-        String user = System.getenv("DB_USER") != null ? System.getenv("DB_USER") : DEFAULT_USER;
-        String pass = System.getenv("DB_PASS") != null ? System.getenv("DB_PASS") : DEFAULT_PASSWORD;
+        String url = env("DB_URL");
+        String user = env("DB_USER");
+        String pass = System.getenv("DB_PASS");
+
+        // Fallback to Railway's built-in MySQL variables if DB_URL is unset
+        if (url == null && env("MYSQLHOST") != null) {
+            String host = env("MYSQLHOST");
+            String port = env("MYSQLPORT") != null ? env("MYSQLPORT") : "3306";
+            String db = env("MYSQLDATABASE") != null ? env("MYSQLDATABASE") : "railway";
+            url = "jdbc:mysql://" + host + ":" + port + "/" + db + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+            if (user == null) user = env("MYSQLUSER");
+            if (pass == null) pass = System.getenv("MYSQLPASSWORD");
+        }
+
+        if (url == null || user == null || pass == null) {
+            throw new SQLException("Database configuration missing: set DB_URL, DB_USER, and DB_PASS environment variables.");
+        }
         return DriverManager.getConnection(url, user, pass);
     }
 
     public static boolean testConnection() {
         try (Connection c = getConnection()) { return c != null && !c.isClosed(); }
         catch (Exception e) { return false; }
+    }
+
+    /** Safely initializes schema (CREATE TABLE IF NOT EXISTS) and optional demo seed data. */
+    public static void initDatabase() {
+        if ("false".equalsIgnoreCase(env("AUTO_INIT_DB"))) return;
+        try (Connection c = getConnection()) {
+            runSqlFile(c, resolveSqlPath("database/schema.sql"));
+            if ("true".equalsIgnoreCase(env("SEED_SAMPLE_DATA"))) {
+                try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM users")) {
+                    if (rs.next() && rs.getInt(1) == 0) {
+                        runSqlFile(c, resolveSqlPath("database/sample_data.sql"));
+                        System.out.println("[DBConnection] Seeded initial sample data safely.");
+                    }
+                }
+            }
+            System.out.println("[DBConnection] Database schema verified.");
+        } catch (Exception e) {
+            System.err.println("[DBConnection] Startup DB init skipped/failed: " + e.getMessage());
+        }
+    }
+
+    private static Path resolveSqlPath(String rel) {
+        Path p = Paths.get(rel);
+        return Files.exists(p) ? p : Paths.get("lecturer-java", rel);
+    }
+
+    private static void runSqlFile(Connection c, Path path) throws IOException, SQLException {
+        if (!Files.exists(path)) return;
+        StringBuilder cleaned = new StringBuilder();
+        for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
+            if (!line.trim().startsWith("--")) cleaned.append(line).append('\n');
+        }
+        try (Statement st = c.createStatement()) {
+            for (String stmt : cleaned.toString().split(";")) {
+                String sql = stmt.trim();
+                if (!sql.isEmpty()) st.execute(sql);
+            }
+        }
     }
 
     public static List<Map<String, Object>> query(String sql, Object... params) throws SQLException {

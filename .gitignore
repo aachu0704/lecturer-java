@@ -16,7 +16,10 @@ target/
 .classpath
 .settings/
 
-# OS files
+# OS & Env files
 .DS_Store
 Thumbs.db
 *.log
+.env
+.env.*
+!.env.example

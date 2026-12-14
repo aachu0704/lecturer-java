@@ -1,24 +1,11 @@
 -- ==========================================================
 -- Lecturer Availability Management System
--- Upgraded Database Schema for MySQL
--- Database: lecturer_availability
+-- Idempotent Production Database Schema for MySQL
+-- Safe to run repeatedly on any target database (no DROP TABLE)
 -- ==========================================================
 
-CREATE DATABASE IF NOT EXISTS lecturer_availability
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-
-USE lecturer_availability;
-
-DROP TABLE IF EXISTS feedback;
-DROP TABLE IF EXISTS notifications;
-DROP TABLE IF EXISTS appointments;
-DROP TABLE IF EXISTS timetable_slots;
-DROP TABLE IF EXISTS lecturers;
-DROP TABLE IF EXISTS users;
-
 -- 1. Unified Users Table (Admin, Lecturer, Student)
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(100) NOT NULL UNIQUE,
@@ -31,7 +18,7 @@ CREATE TABLE users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 2. Lecturers Profile & Real-time Status Table
-CREATE TABLE lecturers (
+CREATE TABLE IF NOT EXISTS lecturers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNIQUE,
     name VARCHAR(100) NOT NULL,
@@ -49,7 +36,7 @@ CREATE TABLE lecturers (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 3. Weekly Timetable Slots
-CREATE TABLE timetable_slots (
+CREATE TABLE IF NOT EXISTS timetable_slots (
     id INT AUTO_INCREMENT PRIMARY KEY,
     lecturer_id INT NOT NULL,
     day_of_week ENUM('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY') NOT NULL,
@@ -64,7 +51,7 @@ CREATE TABLE timetable_slots (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 4. Student Appointments
-CREATE TABLE appointments (
+CREATE TABLE IF NOT EXISTS appointments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     student_id INT NOT NULL,
     lecturer_id INT NOT NULL,
@@ -85,7 +72,7 @@ CREATE TABLE appointments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 5. Notifications
-CREATE TABLE notifications (
+CREATE TABLE IF NOT EXISTS notifications (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     appointment_id INT NULL,
@@ -100,7 +87,7 @@ CREATE TABLE notifications (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 6. Student Feedback & Ratings
-CREATE TABLE feedback (
+CREATE TABLE IF NOT EXISTS feedback (
     id INT AUTO_INCREMENT PRIMARY KEY,
     appointment_id INT NOT NULL UNIQUE,
     lecturer_id INT NOT NULL,

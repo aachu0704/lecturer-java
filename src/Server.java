@@ -9,7 +9,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * Embedded HTTP server routing Servlet APIs and static web assets.
+ * Embedded HTTP server routing Servlet APIs, health checks, and static web assets.
  */
 public class Server {
     private static final Map<String, Map<String, Object>> SESSIONS = new ConcurrentHashMap<>();
@@ -18,13 +18,18 @@ public class Server {
     private static final PortalServlet portalServlet = new PortalServlet();
 
     public static void main(String[] args) throws Exception {
-        int port = System.getenv("PORT") != null ? Integer.parseInt(System.getenv("PORT")) : 8080;
-        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        String pEnv = System.getenv("PORT");
+        int port = (pEnv != null && !pEnv.isBlank()) ? Integer.parseInt(pEnv.trim()) : 8080;
+
+        DBConnection.initDatabase();
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         server.setExecutor(Executors.newCachedThreadPool());
 
         server.createContext("/", ex -> {
             String p = ex.getRequestURI().getPath();
-            if (p.startsWith("/api/auth") || p.equals("/auth")) handle(ex, authServlet, "/api/auth");
+            if ("/health".equals(p) || "/api/health".equals(p)) handleHealth(ex);
+            else if (p.startsWith("/api/auth") || p.equals("/auth")) handle(ex, authServlet, "/api/auth");
             else if (p.startsWith("/api/lecturers") || p.equals("/lecturers")) handle(ex, lecturerServlet, "/api/lecturers");
             else if (p.startsWith("/api/timetable") || p.startsWith("/api/appointments") ||
                      p.startsWith("/api/notifications") || p.startsWith("/api/feedback") || p.startsWith("/api/admin")) {
@@ -32,8 +37,20 @@ public class Server {
             } else serveStatic(ex, p);
         });
 
-        System.out.println("Lecturer Availability System running at: http://localhost:" + port + "/");
+        System.out.println("Lecturer Availability System listening on http://0.0.0.0:" + port + "/");
         server.start();
+    }
+
+    private static void handleHealth(HttpExchange ex) throws IOException {
+        boolean dbUp = DBConnection.testConnection();
+        String query = ex.getRequestURI().getRawQuery();
+        boolean strict = query != null && query.contains("strict=true");
+        int status = (strict && !dbUp) ? 503 : 200;
+        String json = "{\"status\":\"UP\",\"database\":\"" + (dbUp ? "UP" : "DOWN") + "\"}";
+        byte[] b = json.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json;charset=UTF-8");
+        ex.sendResponseHeaders(status, b.length);
+        try (OutputStream os = ex.getResponseBody()) { os.write(b); }
     }
 
     private static void handle(HttpExchange ex, HttpServlet servlet, String base) throws IOException {
